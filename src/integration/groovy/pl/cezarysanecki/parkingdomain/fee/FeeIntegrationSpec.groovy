@@ -12,6 +12,7 @@ import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.reservation.ReservationsRemoved
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationOwnerId
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.views.ViewFeesRepository
 
 import java.time.Instant
@@ -28,13 +29,13 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
   @Autowired
   EventPublisher eventPublisher
 
-  def "fee for not used reservation is stored in database with amount and currency from price list"() {
+  def "fee for not used reservation is stored in database with the price per spot unit and currency from price list"() {
     given:
       def clientId = ClientId.newOne()
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def result = feeFacade.chargeForNotUsedReservation(clientId, reservationId)
+      def result = feeFacade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(2))
 
     then:
       result == Result.Success
@@ -44,7 +45,7 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
       with(fees.first()) {
         it.reservationId() == reservationId.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("100.00")
         it.amount().scale() == 2
         it.currency() == "USD"
       }
@@ -57,7 +58,7 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
 
     when:
       eventPublisher.publish(new ReservationsRemoved([
-          new ReservationsRemoved.Entry(reservationId, new ReservationOwnerId(owner))]))
+          new ReservationsRemoved.Entry(reservationId, new ReservationOwnerId(owner), new SpotUnits(1))]))
 
     then:
       viewFeesRepository.queryFeesFor(new ClientId(owner))*.reservationId() == [reservationId.value()]
@@ -69,13 +70,29 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def first = feeFacade.chargeForNotUsedReservation(clientId, reservationId)
-      def second = feeFacade.chargeForNotUsedReservation(clientId, reservationId)
+      def first = feeFacade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(2))
+      def second = feeFacade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(2))
 
     then:
       first == Result.Success
       second == Result.Rejection
       viewFeesRepository.queryFeesFor(clientId).size() == 1
+  }
+
+  def "counts only fees charged to the client within the requested interval"() {
+    given:
+      def clientId = ClientId.newOne()
+      def now = Instant.parse("2020-12-10T10:16:00Z")
+      def from = now.minus(30, ChronoUnit.DAYS)
+      def type = FeeType.NOT_USED_RESERVATION
+      def amount = Money.of("50", "USD")
+      [from.minusSeconds(1), from, now, now.plusSeconds(1)].each { chargedAt ->
+        feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, new ReservationId(UUID.randomUUID()), type, amount, chargedAt))
+      }
+      feeRepository.saveNew(new Fee(FeeId.newOne(), ClientId.newOne(), new ReservationId(UUID.randomUUID()), type, amount, now))
+
+    expect:
+      feeRepository.countChargedBetween(clientId, type, from, now) == 2
   }
 
   def "database rejects second fee of the same type for the same reservation"() {
