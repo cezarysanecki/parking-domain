@@ -8,7 +8,7 @@ class PriceListSpec extends Specification {
 
   def "returns price configured for fee type"() {
     given:
-      def priceList = new PriceList([(FeeType.NOT_USED_RESERVATION): Money.of("50", "USD")])
+      def priceList = new PriceList([(FeeType.NOT_USED_RESERVATION): Money.of("50", "USD"), (FeeType.TOWED_VEHICLE): Money.of("100", "USD")])
 
     expect:
       priceList.priceFor(FeeType.NOT_USED_RESERVATION) == Money.of("50.00", "USD")

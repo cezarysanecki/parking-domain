@@ -2,6 +2,7 @@ package pl.cezarysanecki.parkingdomain.fee;
 
 import pl.cezarysanecki.parkingdomain.fee.api.FeeId;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
+import pl.cezarysanecki.parkingdomain.parking.api.OccupationId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
 import java.util.Map;
@@ -19,6 +20,7 @@ class InMemoryFeeRepository implements FeeRepository {
         fee.feeId(),
         fee.clientId(),
         fee.reservationId(),
+        fee.occupationId(),
         fee.type(),
         fee.amount(),
         fee.chargedAt()));
@@ -28,7 +30,14 @@ class InMemoryFeeRepository implements FeeRepository {
   public boolean existsFor(FeeType type, ReservationId reservationId) {
     return DATABASE.values()
         .stream()
-        .anyMatch(entity -> entity.type() == type && entity.reservationId().equals(reservationId));
+        .anyMatch(entity -> entity.type() == type && reservationId.equals(entity.reservationId()));
+  }
+
+  @Override
+  public boolean existsFor(FeeType type, OccupationId occupationId) {
+    return DATABASE.values()
+        .stream()
+        .anyMatch(entity -> entity.type() == type && occupationId.equals(entity.occupationId()));
   }
 
 }
