@@ -147,6 +147,7 @@ vehicles to occupy a single parking spot. Further requirements are outlined belo
     - individual - only one
     - business - at most twenty
 - Client can request any parking spot by its id pointing how many units are required for him
+- A new request is rejected when the client has received at least three unused reservation fees in the last 30 days.
 - Request is not valid reservation
 - Request can be made, cancelled until they become valid (become reservations) at 1am
 - Requests can be made for
@@ -169,8 +170,7 @@ vehicles to occupy a single parking spot. Further requirements are outlined belo
 
 ### Fee
 
-- [WARNING] There should be price list
-- Fee for not using reservation is 50$
+- The fee for an unused reservation is the price list rate multiplied by the number of reserved spot units.
 
 ## Analysis
 

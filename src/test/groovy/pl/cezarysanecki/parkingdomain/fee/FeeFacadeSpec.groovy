@@ -7,6 +7,7 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeType
 import pl.cezarysanecki.parkingdomain.fee.api.Money
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import spock.lang.Specification
 
 import java.time.Instant
@@ -27,14 +28,14 @@ class FeeFacadeSpec extends Specification {
     InMemoryRepositories.clearAll()
   }
 
-  def "charges client with price from price list for not used reservation"() {
+  def "charges client with price per spot unit for not used reservation"() {
     given:
       def facade = facadeWithPrice(Money.of(price, "USD"))
       def clientId = ClientId.newOne()
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def result = facade.chargeForNotUsedReservation(clientId, reservationId)
+      def result = facade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(4))
 
     then:
       result == Result.Success
@@ -45,12 +46,14 @@ class FeeFacadeSpec extends Specification {
         it.clientId() == clientId
         it.reservationId() == reservationId
         it.type() == FeeType.NOT_USED_RESERVATION
-        it.amount() == Money.of(price, "USD")
+        it.amount() == Money.of(amount, "USD")
         it.chargedAt() == NOW
       }
 
     where:
-      price << ["50.00", "30.00"]
+      price   | amount
+      "50.00" | "200.00"
+      "30.25" | "121.00"
   }
 
   def "the same not used reservation is charged only once"() {
@@ -60,9 +63,9 @@ class FeeFacadeSpec extends Specification {
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def first = facade.chargeForNotUsedReservation(clientId, reservationId)
+      def first = facade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(4))
     and:
-      def second = facade.chargeForNotUsedReservation(clientId, reservationId)
+      def second = facade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(4))
 
     then:
       first == Result.Success
@@ -76,8 +79,8 @@ class FeeFacadeSpec extends Specification {
       def clientId = ClientId.newOne()
 
     when:
-      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()))
-      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()))
+      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), new SpotUnits(4))
+      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), new SpotUnits(4))
 
     then:
       InMemoryRepositories.FEE_DATABASE.values()*.clientId() == [clientId, clientId]
