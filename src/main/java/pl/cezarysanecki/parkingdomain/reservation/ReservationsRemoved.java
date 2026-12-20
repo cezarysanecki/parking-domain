@@ -4,6 +4,8 @@ import pl.cezarysanecki.parkingdomain.commons.events.DomainEvent;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationOwnerId;
 
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
+
 import java.util.List;
 
 public record ReservationsRemoved(
@@ -18,7 +20,8 @@ public record ReservationsRemoved(
 
   public record Entry(
       ReservationId reservationId,
-      ReservationOwnerId ownerId
+      ReservationOwnerId ownerId,
+      SpotUnits spotUnits
   ) {
   }
 
