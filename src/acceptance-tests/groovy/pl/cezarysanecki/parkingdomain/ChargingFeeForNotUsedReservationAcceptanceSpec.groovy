@@ -27,7 +27,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   @Autowired
   ViewFeesRepository viewFeesRepository
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged 200 USD for four spot units at 50 USD each for not used reservation"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +43,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }

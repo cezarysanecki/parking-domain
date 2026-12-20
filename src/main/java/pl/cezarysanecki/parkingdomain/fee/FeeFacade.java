@@ -10,6 +10,11 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.fee.api.Money;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -20,16 +25,22 @@ public class FeeFacade {
   private final DateProvider dateProvider;
 
   @Transactional
-  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId) {
+  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId, SpotUnits spotUnits) {
     FeeType type = FeeType.NOT_USED_RESERVATION;
     if (feeRepository.existsFor(type, reservationId)) {
       log.debug("fee {} for reservation {} was already charged", type, reservationId);
       return Result.Rejection;
     }
-    Money price = priceList.priceFor(type);
-    feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, price, dateProvider.now()));
-    log.debug("charged client {} with {} for not used reservation {}", clientId, price, reservationId);
+    Money unitPrice = priceList.priceFor(type);
+    Money amount = new Money(unitPrice.amount().multiply(BigDecimal.valueOf(spotUnits.value())), unitPrice.currency());
+    feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, amount, dateProvider.now()));
+    log.debug("charged client {} with {} for not used reservation {}", clientId, amount, reservationId);
     return Result.Success;
+  }
+
+  public int countNotUsedReservationFees(ClientId clientId, Duration period) {
+    Instant now = dateProvider.now();
+    return feeRepository.countChargedBetween(clientId, FeeType.NOT_USED_RESERVATION, now.minus(period), now);
   }
 
 }
