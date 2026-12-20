@@ -19,7 +19,8 @@ class FeeEventHandler {
     event.reservations()
         .forEach(reservation -> feeFacade.chargeForNotUsedReservation(
             new ClientId(reservation.ownerId().value()),
-            reservation.reservationId()));
+            reservation.reservationId(),
+            reservation.spotUnits()));
   }
 
 }
