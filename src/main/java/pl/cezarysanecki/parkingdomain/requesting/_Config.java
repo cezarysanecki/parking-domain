@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher;
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade;
 
 @Configuration
 @RequiredArgsConstructor
@@ -16,12 +17,13 @@ class RequestingConfig {
   private final EventPublisher eventPublisher;
 
   @Bean
-  RequestingFacade requestingFacade() {
+  RequestingFacade requestingFacade(FeeFacade feeFacade) {
     return new RequestingFacade(
         requestableSectionRepository,
         requesterRepository,
         requestRepository,
-        eventPublisher
+        eventPublisher,
+        feeFacade
     );
   }
 

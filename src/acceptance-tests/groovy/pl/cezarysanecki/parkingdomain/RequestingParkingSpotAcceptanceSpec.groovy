@@ -1,9 +1,11 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientType
 import pl.cezarysanecki.parkingdomain.requesting.RequestingFacade
 import pl.cezarysanecki.parkingdomain.requesting.api.RequesterId
+import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot
 
@@ -11,8 +13,50 @@ class RequestingParkingSpotAcceptanceSpec extends BaseAcceptanceSpec {
 
   @Autowired
   RequestingFacade requestingFacade
+  @Autowired
+  FeeFacade feeFacade
 
   def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
+
+  def "a third fee in the last 30 days blocks only the charged client until the oldest fee expires"() {
+    given:
+      def parkingSpotId = addParkingSpot()
+      def clientId = registerClient()
+      def requesterId = new RequesterId(clientId.value())
+      def otherRequesterId = new RequesterId(registerClient().value())
+      def requestedSlot = TimeSlot.create(CURRENT_DATE.plusDays(31), 10, 15)
+      def spotUnits = new SpotUnits(4)
+      requestingFacade.createForAll(requestedSlot)
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), spotUnits)
+      dateProvider.passHours(30 * 24)
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), spotUnits)
+
+    when:
+      def request = requestingFacade.request(requesterId, parkingSpotId, requestedSlot, spotUnits)
+
+    then:
+      request.isPresent()
+
+    when:
+      requestingFacade.cancel(request.orElseThrow())
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), spotUnits)
+
+    then:
+      requestingFacade.request(requesterId, parkingSpotId, requestedSlot, spotUnits).isEmpty()
+
+    when:
+      def otherRequest = requestingFacade.request(otherRequesterId, parkingSpotId, requestedSlot, spotUnits)
+
+    then:
+      otherRequest.isPresent()
+
+    when:
+      requestingFacade.cancel(otherRequest.orElseThrow())
+      dateProvider.passMinutes(1)
+
+    then:
+      requestingFacade.request(requesterId, parkingSpotId, requestedSlot, spotUnits).isPresent()
+  }
 
   def "cannot request parking spot if capacity is exceeded"() {
     given:
