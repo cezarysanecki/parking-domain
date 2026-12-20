@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher;
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade;
+import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotId;
 import pl.cezarysanecki.parkingdomain.requesting.api.MadeRequestsValid;
 import pl.cezarysanecki.parkingdomain.requesting.api.RequestId;
@@ -23,6 +25,7 @@ public class RequestingFacade {
   private final RequesterRepository requesterRepository;
   private final RequestRepository requestRepository;
   private final EventPublisher eventPublisher;
+  private final FeeFacade feeFacade;
 
   @Transactional
   public Optional<RequestId> request(
@@ -32,6 +35,10 @@ public class RequestingFacade {
       SpotUnits spotUnits
   ) {
     log.debug("requesting parking spot with id {} by {} units for {} time slot", parkingSpotId, spotUnits, timeSlot);
+    if (feeFacade.hasTooManyNotUsedReservationFees(new ClientId(requesterId.value()))) {
+      log.debug("requester {} has too many fees for not used reservations", requesterId);
+      return Optional.empty();
+    }
     RequestableParkingSpot requestableParkingSpot = requestableParkingSpotRepository.findFor(parkingSpotId, timeSlot);
     Requester requester = requesterRepository.findBy(requesterId);
 

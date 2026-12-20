@@ -1,5 +1,6 @@
 package pl.cezarysanecki.parkingdomain.fee
 
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.reservation.ReservationsRemoved
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
@@ -20,13 +21,13 @@ class FeeEventHandlerSpec extends Specification {
 
     when:
       handler.handle(new ReservationsRemoved([
-          new ReservationsRemoved.Entry(firstReservation, new ReservationOwnerId(firstOwner)),
-          new ReservationsRemoved.Entry(secondReservation, new ReservationOwnerId(secondOwner))
+          new ReservationsRemoved.Entry(firstReservation, new ReservationOwnerId(firstOwner), new SpotUnits(1)),
+          new ReservationsRemoved.Entry(secondReservation, new ReservationOwnerId(secondOwner), new SpotUnits(1))
       ]))
 
     then:
-      1 * feeFacade.chargeForNotUsedReservation(new ClientId(firstOwner), firstReservation)
-      1 * feeFacade.chargeForNotUsedReservation(new ClientId(secondOwner), secondReservation)
+      1 * feeFacade.chargeForNotUsedReservation(new ClientId(firstOwner), firstReservation, new SpotUnits(1))
+      1 * feeFacade.chargeForNotUsedReservation(new ClientId(secondOwner), secondReservation, new SpotUnits(1))
       0 * _
   }
 

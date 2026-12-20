@@ -1,5 +1,6 @@
 package pl.cezarysanecki.parkingdomain.fee
 
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain._local.InMemoryRepositories
 import pl.cezarysanecki.parkingdomain.commons.Result
 import pl.cezarysanecki.parkingdomain.commons.date.DateProvider
@@ -34,7 +35,7 @@ class FeeFacadeSpec extends Specification {
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def result = facade.chargeForNotUsedReservation(clientId, reservationId)
+      def result = facade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(1))
 
     then:
       result == Result.Success
@@ -60,9 +61,9 @@ class FeeFacadeSpec extends Specification {
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def first = facade.chargeForNotUsedReservation(clientId, reservationId)
+      def first = facade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(1))
     and:
-      def second = facade.chargeForNotUsedReservation(clientId, reservationId)
+      def second = facade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(1))
 
     then:
       first == Result.Success
@@ -76,8 +77,8 @@ class FeeFacadeSpec extends Specification {
       def clientId = ClientId.newOne()
 
     when:
-      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()))
-      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()))
+      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), new SpotUnits(1))
+      facade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), new SpotUnits(1))
 
     then:
       InMemoryRepositories.FEE_DATABASE.values()*.clientId() == [clientId, clientId]
