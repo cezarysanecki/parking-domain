@@ -10,6 +10,9 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.fee.api.Money;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
+
+import java.time.Duration;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -19,14 +22,23 @@ public class FeeFacade {
   private final PriceList priceList;
   private final DateProvider dateProvider;
 
+  private static final Duration PENALTY_WINDOW = Duration.ofDays(30);
+  private static final int PENALTY_LIMIT = 3;
+
+  public boolean hasTooManyNotUsedReservations(ClientId clientId) {
+    int count = feeRepository.countFor(
+        FeeType.NOT_USED_RESERVATION, clientId, dateProvider.now().minus(PENALTY_WINDOW));
+    return count >= PENALTY_LIMIT;
+  }
+
   @Transactional
-  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId) {
+  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId, SpotUnits spotUnits) {
     FeeType type = FeeType.NOT_USED_RESERVATION;
     if (feeRepository.existsFor(type, reservationId)) {
       log.debug("fee {} for reservation {} was already charged", type, reservationId);
       return Result.Rejection;
     }
-    Money price = priceList.priceFor(type);
+    Money price = priceList.priceFor(type).times(spotUnits.value());
     feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, price, dateProvider.now()));
     log.debug("charged client {} with {} for not used reservation {}", clientId, price, reservationId);
     return Result.Success;
