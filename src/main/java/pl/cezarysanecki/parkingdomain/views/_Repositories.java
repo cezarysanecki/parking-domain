@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.records.FeeRecord;
+import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotCategory;
 
@@ -240,7 +241,8 @@ class ProdViewFeesRepository implements ViewFeesRepository {
     return new FeeEntry(
         record.getId(),
         record.getClient(),
-        record.getReservation(),
+        FeeType.NOT_USED_RESERVATION.name().equals(record.getType()) ? record.getSource() : null,
+        FeeType.TOWED_VEHICLE.name().equals(record.getType()) ? record.getSource() : null,
         record.getType(),
         record.getAmount(),
         record.getCurrency(),

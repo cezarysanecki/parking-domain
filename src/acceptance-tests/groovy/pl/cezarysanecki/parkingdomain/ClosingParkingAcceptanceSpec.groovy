@@ -8,6 +8,7 @@ import pl.cezarysanecki.parkingdomain.parking.api.ParkingSpotForceReleased
 import pl.cezarysanecki.parkingdomain.parking.usecase.CallingTowingServiceAfterClosingUseCase
 import pl.cezarysanecki.parkingdomain.parking.usecase.RemoveOccupationByForceUseCase
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits
+import pl.cezarysanecki.parkingdomain.views.ViewFeesRepository
 
 class ClosingParkingAcceptanceSpec extends BaseAcceptanceSpec {
 
@@ -19,6 +20,8 @@ class ClosingParkingAcceptanceSpec extends BaseAcceptanceSpec {
   CallingTowingServiceAfterClosingUseCase callingTowingServiceAfterClosingUseCase
   @Autowired
   RemoveOccupationByForceUseCase removeOccupationByForceUseCase
+  @Autowired
+  ViewFeesRepository viewFeesRepository
 
   def "occupants still on parking at #hour:#minute are reminded to release parking spot: #reminded"() {
     given:
@@ -85,6 +88,7 @@ class ClosingParkingAcceptanceSpec extends BaseAcceptanceSpec {
 
     expect:
       parkingFacade.findAllOccupations() == [occupationId]
+      viewFeesRepository.queryFeesFor(clientId).isEmpty()
 
     when:
       def result = removeOccupationByForceUseCase.run(occupationId, ParkingSpotForceReleased.Reason.VEHICLE_TOWED)
@@ -92,6 +96,13 @@ class ClosingParkingAcceptanceSpec extends BaseAcceptanceSpec {
     then:
       result
       parkingFacade.findAllOccupations().isEmpty()
+    and:
+      def fees = viewFeesRepository.queryFeesFor(clientId)
+      fees.size() == 1
+      with(fees.first()) {
+        it.occupationId() == occupationId.value()
+        it.type() == "TOWED_VEHICLE"
+      }
   }
 
   def "occupant of towed vehicle can occupy parking spot again after opening"() {

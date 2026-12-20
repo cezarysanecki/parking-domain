@@ -1,6 +1,5 @@
 package pl.cezarysanecki.parkingdomain._local;
 
-import pl.cezarysanecki.parkingdomain.fee.api.FeeId;
 import pl.cezarysanecki.parkingdomain.management.client.Client;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.ParkingSpot;
@@ -19,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.FeeEntity;
+import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.FeeSource;
 import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.FreeTimeSlotKey;
 import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.NotificationOccupationEntity;
 import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.NotificationReservationEntity;
@@ -49,7 +49,7 @@ public class InMemoryRepositories {
   public static final Map<OccupationId, NotificationOccupationEntity> NOTIFICATION_OCCUPATION_DATABASE = new ConcurrentHashMap<>();
   public static final Map<ReservationId, NotificationReservationEntity> NOTIFICATION_RESERVATION_DATABASE = new ConcurrentHashMap<>();
   public static final List<Instant> DONE_NOTIFICATION_DATABASE = new ArrayList<>();
-  public static final Map<FeeId, FeeEntity> FEE_DATABASE = new ConcurrentHashMap<>();
+  public static final Map<FeeSource, FeeEntity> FEE_DATABASE = new ConcurrentHashMap<>();
 
   public static void clearAll() {
     CLEANING_DATABASE.clear();

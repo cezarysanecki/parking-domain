@@ -281,4 +281,8 @@
                              constraintName="fee_type_reservation_unique"/>
     </changeSet>
 
+    <changeSet id="generalize_fee_source" author="cezarysanecki">
+        <renameColumn tableName="fee" oldColumnName="reservation" newColumnName="source" columnDataType="uuid"/>
+    </changeSet>
+
 </databaseChangeLog>

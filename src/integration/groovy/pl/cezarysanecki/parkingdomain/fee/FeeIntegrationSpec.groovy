@@ -1,28 +1,24 @@
 package pl.cezarysanecki.parkingdomain.fee
 
-import org.jooq.exception.IntegrityConstraintViolationException
 import org.springframework.beans.factory.annotation.Autowired
 import pl.cezarysanecki.parkingdomain.BaseIntegrationSpec
 import pl.cezarysanecki.parkingdomain.commons.Result
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher
-import pl.cezarysanecki.parkingdomain.fee.api.FeeId
-import pl.cezarysanecki.parkingdomain.fee.api.FeeType
-import pl.cezarysanecki.parkingdomain.fee.api.Money
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
+import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotId
+import pl.cezarysanecki.parkingdomain.parking.api.OccupantId
+import pl.cezarysanecki.parkingdomain.parking.api.OccupationId
+import pl.cezarysanecki.parkingdomain.parking.api.ParkingSpotForceReleased
 import pl.cezarysanecki.parkingdomain.reservation.ReservationsRemoved
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationOwnerId
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.views.ViewFeesRepository
-
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 class FeeIntegrationSpec extends BaseIntegrationSpec {
 
   @Autowired
   FeeFacade feeFacade
-  @Autowired
-  FeeRepository feeRepository
   @Autowired
   ViewFeesRepository viewFeesRepository
   @Autowired
@@ -78,22 +74,37 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
       viewFeesRepository.queryFeesFor(clientId).size() == 1
   }
 
-  def "database rejects second fee of the same type for the same reservation"() {
+  def "towing event charges the occupant once for the occupation (prod wiring)"() {
     given:
-      def reservationId = new ReservationId(UUID.randomUUID())
-      def fee = { new Fee(FeeId.newOne(), ClientId.newOne(), reservationId, FeeType.NOT_USED_RESERVATION, Money.of("50", "USD"), Instant.now().truncatedTo(ChronoUnit.MILLIS)) }
+      def clientId = ClientId.newOne()
+      def occupationId = OccupationId.newOne()
+      def occupantId = new OccupantId(clientId.value())
+      def spotId = new ParkingSpotId(UUID.randomUUID())
+      def spotUnits = new SpotUnits(1)
+      def event = new ParkingSpotForceReleased(
+          occupationId, occupantId, spotId, spotUnits, ParkingSpotForceReleased.Reason.VEHICLE_TOWED)
 
     when:
-      feeRepository.saveNew(fee())
+      eventPublisher.publish(new ParkingSpotForceReleased(
+          occupationId, occupantId, spotId, spotUnits, ParkingSpotForceReleased.Reason.NOT_RELEASED_PARKING_SPOT))
 
     then:
-      noExceptionThrown()
+      viewFeesRepository.queryFeesFor(clientId).isEmpty()
 
     when:
-      feeRepository.saveNew(fee())
+      eventPublisher.publish(event)
+      eventPublisher.publish(event)
 
     then:
-      thrown(IntegrityConstraintViolationException)
+      def fees = viewFeesRepository.queryFeesFor(clientId)
+      fees.size() == 1
+      with(fees.first()) {
+        it.occupationId() == occupationId.value()
+        it.reservationId() == null
+        it.type() == "TOWED_VEHICLE"
+        it.amount() == new BigDecimal("100.00")
+        it.currency() == "USD"
+      }
   }
 
 }

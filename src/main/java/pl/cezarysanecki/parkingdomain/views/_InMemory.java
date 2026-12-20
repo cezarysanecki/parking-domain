@@ -3,6 +3,7 @@ package pl.cezarysanecki.parkingdomain.views;
 import lombok.RequiredArgsConstructor;
 import pl.cezarysanecki.parkingdomain._local.InMemoryRepositories;
 import pl.cezarysanecki.parkingdomain.commons.EntityNotFound;
+import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.ParkingSpot;
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
@@ -168,8 +169,9 @@ class InMemoryViews implements
     return new FeeEntry(
         entity.feeId().value(),
         entity.clientId().value(),
-        entity.reservationId().value(),
-        entity.type().name(),
+        entity.source().type() == FeeType.NOT_USED_RESERVATION ? entity.source().id() : null,
+        entity.source().type() == FeeType.TOWED_VEHICLE ? entity.source().id() : null,
+        entity.source().type().name(),
         entity.amount().amount(),
         entity.amount().currency().getCurrencyCode(),
         entity.chargedAt());

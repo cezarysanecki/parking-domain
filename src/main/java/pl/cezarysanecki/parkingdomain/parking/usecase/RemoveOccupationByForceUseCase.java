@@ -2,6 +2,7 @@ package pl.cezarysanecki.parkingdomain.parking.usecase;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher;
 import pl.cezarysanecki.parkingdomain.parking.ParkingFacade;
 import pl.cezarysanecki.parkingdomain.parking.api.OccupationId;
@@ -14,6 +15,7 @@ public class RemoveOccupationByForceUseCase {
   private final ParkingFacade parkingFacade;
   private final EventPublisher eventPublisher;
 
+  @Transactional
   public boolean run(OccupationId occupationId, ParkingSpotForceReleased.Reason reason) {
     var result = parkingFacade.release(occupationId);
 

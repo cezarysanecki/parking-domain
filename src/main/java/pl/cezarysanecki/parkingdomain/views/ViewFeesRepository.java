@@ -17,6 +17,7 @@ public interface ViewFeesRepository {
       UUID feeId,
       UUID clientId,
       UUID reservationId,
+      UUID occupationId,
       String type,
       BigDecimal amount,
       String currency,
