@@ -1,6 +1,7 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.parking.api.OccupantId
 import pl.cezarysanecki.parkingdomain.parking.usecase.OccupyUsingReservationUseCase
@@ -17,6 +18,8 @@ import pl.cezarysanecki.parkingdomain.views.ViewFeesRepository
 class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec {
 
   @Autowired
+  FeeFacade feeFacade
+  @Autowired
   RequestingFacade requestingFacade
   @Autowired
   ActivatingReservationsUseCase activatingReservationsUseCase
@@ -27,7 +30,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   @Autowired
   ViewFeesRepository viewFeesRepository
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged the price for all four spot units for not used reservation"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +46,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }
@@ -115,6 +118,33 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
     then:
       viewFeesRepository.queryFeesFor(owner).size() == 1
       viewFeesRepository.queryFeesFor(otherClient).isEmpty()
+  }
+
+  def "request rejection depends on whether the third fee is in the last 30 days"() {
+    given:
+      def clientId = registerClient()
+      def otherClient = registerClient()
+      def parkingSpotId = addParkingSpot()
+      def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
+      requestingFacade.createForAll(timeSlot)
+      def spotUnits = new SpotUnits(1)
+      2.times {
+        feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), spotUnits)
+      }
+      dateProvider.passMinutes(thirdFeeOffsetMinutes)
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), spotUnits)
+      dateProvider.setCurrentDate(CURRENT_DATE)
+
+    expect:
+      requestingFacade.request(new RequesterId(clientId.value()), parkingSpotId, timeSlot, spotUnits).isEmpty() == rejected
+      requestingFacade.request(new RequesterId(otherClient.value()), parkingSpotId, timeSlot, spotUnits).isPresent()
+
+    where:
+      thirdFeeOffsetMinutes || rejected
+      0                     || true
+      -30 * 24 * 60         || true
+      -30 * 24 * 60 - 1     || false
+      1                     || false
   }
 
   private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId) {

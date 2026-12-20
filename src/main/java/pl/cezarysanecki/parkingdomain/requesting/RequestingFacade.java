@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher;
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade;
+import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotId;
 import pl.cezarysanecki.parkingdomain.requesting.api.MadeRequestsValid;
 import pl.cezarysanecki.parkingdomain.requesting.api.RequestId;
@@ -23,6 +25,7 @@ public class RequestingFacade {
   private final RequesterRepository requesterRepository;
   private final RequestRepository requestRepository;
   private final EventPublisher eventPublisher;
+  private final FeeFacade feeFacade;
 
   @Transactional
   public Optional<RequestId> request(
@@ -38,6 +41,10 @@ public class RequestingFacade {
     RequestId requestId = RequestId.newOne();
     if (!requestableParkingSpot.canRequestFor(spotUnits) || !requester.canAppend(requestId)) {
       log.debug("failed to request parking spot with id {}", parkingSpotId);
+      return Optional.empty();
+    }
+    if (feeFacade.hasTooManyRecentNotUsedReservationFees(new ClientId(requesterId.value()))) {
+      log.debug("rejecting parking spot request from {} due to recent fees for unused reservations", requesterId);
       return Optional.empty();
     }
     requestRepository.saveCheckingVersion(new Request(
