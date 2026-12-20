@@ -86,7 +86,10 @@ class FeeFacadeSpec extends Specification {
   private FeeFacade facadeWithPrice(Money price) {
     return new FeeFacade(
         new InMemoryFeeRepository(),
-        new PriceList([(FeeType.NOT_USED_RESERVATION): price]),
+        new PriceList([
+            (FeeType.NOT_USED_RESERVATION): price,
+            (FeeType.TOWED_VEHICLE): Money.of("50", "USD")
+        ]),
         dateProvider)
   }
 

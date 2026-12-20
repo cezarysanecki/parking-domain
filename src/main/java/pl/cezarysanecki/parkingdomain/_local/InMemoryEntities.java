@@ -109,6 +109,7 @@ public class InMemoryEntities {
       FeeId feeId,
       ClientId clientId,
       ReservationId reservationId,
+      OccupationId occupationId,
       FeeType type,
       Money amount,
       Instant chargedAt) {

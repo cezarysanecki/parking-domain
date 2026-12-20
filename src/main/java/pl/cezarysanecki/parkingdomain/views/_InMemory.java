@@ -168,7 +168,8 @@ class InMemoryViews implements
     return new FeeEntry(
         entity.feeId().value(),
         entity.clientId().value(),
-        entity.reservationId().value(),
+        entity.reservationId() == null ? null : entity.reservationId().value(),
+        entity.occupationId() == null ? null : entity.occupationId().value(),
         entity.type().name(),
         entity.amount().amount(),
         entity.amount().currency().getCurrencyCode(),

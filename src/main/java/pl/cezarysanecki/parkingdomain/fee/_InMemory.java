@@ -14,21 +14,29 @@ class InMemoryFeeRepository implements FeeRepository {
   private static final Map<FeeId, FeeEntity> DATABASE = FEE_DATABASE;
 
   @Override
-  public void saveNew(Fee fee) {
-    DATABASE.put(fee.feeId(), new FeeEntity(
-        fee.feeId(),
-        fee.clientId(),
-        fee.reservationId(),
-        fee.type(),
-        fee.amount(),
-        fee.chargedAt()));
+  public boolean saveNew(Fee fee) {
+    synchronized (DATABASE) {
+      if (fee.occupationId() != null && DATABASE.values().stream()
+          .anyMatch(entity -> entity.type() == fee.type() && fee.occupationId().equals(entity.occupationId()))) {
+        return false;
+      }
+      DATABASE.put(fee.feeId(), new FeeEntity(
+          fee.feeId(),
+          fee.clientId(),
+          fee.reservationId(),
+          fee.occupationId(),
+          fee.type(),
+          fee.amount(),
+          fee.chargedAt()));
+      return true;
+    }
   }
 
   @Override
   public boolean existsFor(FeeType type, ReservationId reservationId) {
     return DATABASE.values()
         .stream()
-        .anyMatch(entity -> entity.type() == type && entity.reservationId().equals(reservationId));
+        .anyMatch(entity -> entity.type() == type && reservationId.equals(entity.reservationId()));
   }
 
 }

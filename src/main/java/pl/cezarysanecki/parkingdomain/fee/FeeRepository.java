@@ -5,7 +5,7 @@ import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
 interface FeeRepository {
 
-  void saveNew(Fee fee);
+  boolean saveNew(Fee fee);
 
   boolean existsFor(FeeType type, ReservationId reservationId);
 
