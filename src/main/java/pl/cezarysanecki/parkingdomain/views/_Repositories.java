@@ -235,6 +235,7 @@ class ProdViewFeesRepository implements ViewFeesRepository {
         record.getId(),
         record.getClient(),
         record.getReservation(),
+        record.getOccupation(),
         record.getType(),
         record.getAmount(),
         record.getCurrency(),

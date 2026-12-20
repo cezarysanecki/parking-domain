@@ -281,4 +281,14 @@
                              constraintName="fee_type_reservation_unique"/>
     </changeSet>
 
+    <changeSet id="add_occupation_to_fee" author="cezarysanecki">
+        <dropNotNullConstraint tableName="fee" columnName="reservation" columnDataType="uuid"/>
+        <addColumn tableName="fee">
+            <column name="occupation" type="uuid"/>
+        </addColumn>
+        <addUniqueConstraint tableName="fee"
+                             columnNames="type, occupation"
+                             constraintName="fee_type_occupation_unique"/>
+    </changeSet>
+
 </databaseChangeLog>
