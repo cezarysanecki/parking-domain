@@ -27,6 +27,10 @@ public record Money(
     return new Money(new BigDecimal(amount), Currency.getInstance(currencyCode));
   }
 
+  public Money times(int multiplier) {
+    return new Money(amount.multiply(BigDecimal.valueOf(multiplier)), currency);
+  }
+
   @Override
   public String toString() {
     return amount.toPlainString() + " " + currency.getCurrencyCode();

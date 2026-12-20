@@ -27,7 +27,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   @Autowired
   ViewFeesRepository viewFeesRepository
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged price from price list multiplied by spot units for not used reservation"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +43,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }
@@ -115,6 +115,28 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
     then:
       viewFeesRepository.queryFeesFor(owner).size() == 1
       viewFeesRepository.queryFeesFor(otherClient).isEmpty()
+  }
+
+  def "client with 3 not used reservation fees in last 30 days cannot request parking spot"() {
+    given:
+      def clientId = registerClient()
+        3.times {
+        requestAndActivateReservation(clientId, addParkingSpot())
+        dateProvider.passHours(1)
+        dateProvider.passMinutes(15)
+        removingNotUsedReservationsUseCase.run()
+        dateProvider.passHours(15)
+      }
+
+    when:
+      def spot = addParkingSpot()
+      def timeSlot = TimeSlot.create(CURRENT_DATE.plusDays(1), 10, 15)
+      requestingFacade.createForAll(timeSlot)
+      def result = requestingFacade.request(new RequesterId(clientId.value()), spot, timeSlot, new SpotUnits(1))
+
+    then:
+      viewFeesRepository.queryFeesFor(clientId).size() == 3
+      result.isEmpty()
   }
 
   private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId) {

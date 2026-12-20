@@ -65,7 +65,8 @@ public class ReservationFacade {
     ReservationsRemoved event = new ReservationsRemoved(reservations.stream()
         .map(reservation -> new ReservationsRemoved.Entry(
             reservation.reservationId(),
-            reservation.ownerId()))
+            reservation.ownerId(),
+            reservation.spotUnits()))
         .toList());
     log.debug("removing {} not used reservations", event.reservations().size());
 

@@ -10,26 +10,38 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.fee.api.Money;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
+
+import java.time.Duration;
+import java.time.Instant;
 
 @Slf4j
 @RequiredArgsConstructor
 public class FeeFacade {
+
+  private static final Duration BLOCKING_PERIOD = Duration.ofDays(30);
+  private static final int BLOCKING_FEES_COUNT = 3;
 
   private final FeeRepository feeRepository;
   private final PriceList priceList;
   private final DateProvider dateProvider;
 
   @Transactional
-  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId) {
+  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId, SpotUnits spotUnits) {
     FeeType type = FeeType.NOT_USED_RESERVATION;
     if (feeRepository.existsFor(type, reservationId)) {
       log.debug("fee {} for reservation {} was already charged", type, reservationId);
       return Result.Rejection;
     }
-    Money price = priceList.priceFor(type);
+    Money price = priceList.priceFor(type).times(spotUnits.value());
     feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, price, dateProvider.now()));
     log.debug("charged client {} with {} for not used reservation {}", clientId, price, reservationId);
     return Result.Success;
+  }
+
+  public boolean isBlockedFromRequesting(ClientId clientId) {
+    Instant since = dateProvider.now().minus(BLOCKING_PERIOD);
+    return feeRepository.countFor(clientId, FeeType.NOT_USED_RESERVATION, since) >= BLOCKING_FEES_COUNT;
   }
 
 }
