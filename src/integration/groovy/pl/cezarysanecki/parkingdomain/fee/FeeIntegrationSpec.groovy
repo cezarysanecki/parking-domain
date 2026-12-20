@@ -1,5 +1,6 @@
 package pl.cezarysanecki.parkingdomain.fee
 
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import org.jooq.exception.IntegrityConstraintViolationException
 import org.springframework.beans.factory.annotation.Autowired
 import pl.cezarysanecki.parkingdomain.BaseIntegrationSpec
@@ -34,7 +35,7 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def result = feeFacade.chargeForNotUsedReservation(clientId, reservationId)
+      def result = feeFacade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(1))
 
     then:
       result == Result.Success
@@ -57,7 +58,7 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
 
     when:
       eventPublisher.publish(new ReservationsRemoved([
-          new ReservationsRemoved.Entry(reservationId, new ReservationOwnerId(owner))]))
+          new ReservationsRemoved.Entry(reservationId, new ReservationOwnerId(owner), new SpotUnits(1))]))
 
     then:
       viewFeesRepository.queryFeesFor(new ClientId(owner))*.reservationId() == [reservationId.value()]
@@ -69,8 +70,8 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
       def reservationId = new ReservationId(UUID.randomUUID())
 
     when:
-      def first = feeFacade.chargeForNotUsedReservation(clientId, reservationId)
-      def second = feeFacade.chargeForNotUsedReservation(clientId, reservationId)
+      def first = feeFacade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(1))
+      def second = feeFacade.chargeForNotUsedReservation(clientId, reservationId, new SpotUnits(1))
 
     then:
       first == Result.Success
