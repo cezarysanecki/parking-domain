@@ -6,6 +6,7 @@ import pl.cezarysanecki.parkingdomain.commons.date.DateProvider
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType
 import pl.cezarysanecki.parkingdomain.fee.api.Money
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
+import pl.cezarysanecki.parkingdomain.parking.api.OccupationId
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import spock.lang.Specification
 
@@ -83,10 +84,38 @@ class FeeFacadeSpec extends Specification {
       InMemoryRepositories.FEE_DATABASE.values()*.clientId() == [clientId, clientId]
   }
 
-  private FeeFacade facadeWithPrice(Money price) {
+  def "charges a towed vehicle once per occupation using its configured price"() {
+    given:
+      def facade = facadeWithPrice(Money.of("50", "USD"), Money.of("125.75", "USD"))
+      def clientId = ClientId.newOne()
+      def firstOccupation = OccupationId.newOne()
+      def secondOccupation = OccupationId.newOne()
+
+    expect:
+      facade.chargeForTowedVehicle(clientId, firstOccupation) == Result.Success
+      facade.chargeForTowedVehicle(clientId, firstOccupation) == Result.Rejection
+      facade.chargeForTowedVehicle(clientId, secondOccupation) == Result.Success
+
+    and:
+      def fees = InMemoryRepositories.FEE_DATABASE.values()
+      fees.size() == 2
+      fees*.occupationId().toSet() == [firstOccupation, secondOccupation].toSet()
+      fees.every {
+        it.clientId() == clientId &&
+            it.reservationId() == null &&
+            it.type() == FeeType.TOWED_VEHICLE &&
+            it.amount() == Money.of("125.75", "USD") &&
+            it.chargedAt() == NOW
+      }
+  }
+
+  private FeeFacade facadeWithPrice(Money price, Money towingPrice = Money.of("50", "USD")) {
     return new FeeFacade(
         new InMemoryFeeRepository(),
-        new PriceList([(FeeType.NOT_USED_RESERVATION): price]),
+        new PriceList([
+            (FeeType.NOT_USED_RESERVATION): price,
+            (FeeType.TOWED_VEHICLE): towingPrice
+        ]),
         dateProvider)
   }
 

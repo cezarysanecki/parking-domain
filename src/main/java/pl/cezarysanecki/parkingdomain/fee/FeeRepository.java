@@ -7,6 +7,8 @@ interface FeeRepository {
 
   void saveNew(Fee fee);
 
+  boolean saveNewForOccupation(Fee fee);
+
   boolean existsFor(FeeType type, ReservationId reservationId);
 
 }

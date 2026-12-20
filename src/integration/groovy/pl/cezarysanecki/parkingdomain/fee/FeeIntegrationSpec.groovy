@@ -9,9 +9,14 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeId
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType
 import pl.cezarysanecki.parkingdomain.fee.api.Money
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
+import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotId
+import pl.cezarysanecki.parkingdomain.parking.api.OccupantId
+import pl.cezarysanecki.parkingdomain.parking.api.OccupationId
+import pl.cezarysanecki.parkingdomain.parking.api.ParkingSpotForceReleased
 import pl.cezarysanecki.parkingdomain.reservation.ReservationsRemoved
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationOwnerId
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.views.ViewFeesRepository
 
 import java.time.Instant
@@ -63,6 +68,40 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
       viewFeesRepository.queryFeesFor(new ClientId(owner))*.reservationId() == [reservationId.value()]
   }
 
+  def "only towing triggers a fee and redelivery leaves one fee for the occupation"() {
+    given:
+      def clientId = ClientId.newOne()
+      def occupantId = new OccupantId(clientId.value())
+      def occupationId = OccupationId.newOne()
+      def parkingSpotId = ParkingSpotId.newOne()
+      def units = new SpotUnits(4)
+      def towed = new ParkingSpotForceReleased(
+          occupationId, occupantId, parkingSpotId, units, ParkingSpotForceReleased.Reason.VEHICLE_TOWED)
+
+    when:
+      eventPublisher.publish(new ParkingSpotForceReleased(
+          occupationId, occupantId, parkingSpotId, units, ParkingSpotForceReleased.Reason.NOT_RELEASED_PARKING_SPOT))
+
+    then:
+      viewFeesRepository.queryFeesFor(clientId).isEmpty()
+
+    when:
+      eventPublisher.publish(towed)
+      eventPublisher.publish(towed)
+
+    then:
+      def fees = viewFeesRepository.queryFeesFor(clientId)
+      fees.size() == 1
+      with(fees.first()) {
+        it.clientId() == clientId.value()
+        it.occupationId() == occupationId.value()
+        it.reservationId() == null
+        it.type() == "TOWED_VEHICLE"
+        it.amount() == new BigDecimal("50.00")
+        it.currency() == "USD"
+      }
+  }
+
   def "the same not used reservation is charged only once"() {
     given:
       def clientId = ClientId.newOne()
@@ -81,7 +120,7 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
   def "database rejects second fee of the same type for the same reservation"() {
     given:
       def reservationId = new ReservationId(UUID.randomUUID())
-      def fee = { new Fee(FeeId.newOne(), ClientId.newOne(), reservationId, FeeType.NOT_USED_RESERVATION, Money.of("50", "USD"), Instant.now().truncatedTo(ChronoUnit.MILLIS)) }
+      def fee = { new Fee(FeeId.newOne(), ClientId.newOne(), reservationId, null, FeeType.NOT_USED_RESERVATION, Money.of("50", "USD"), Instant.now().truncatedTo(ChronoUnit.MILLIS)) }
 
     when:
       feeRepository.saveNew(fee())

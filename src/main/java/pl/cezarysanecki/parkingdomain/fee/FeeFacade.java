@@ -9,6 +9,7 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeId;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.fee.api.Money;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
+import pl.cezarysanecki.parkingdomain.parking.api.OccupationId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
 @Slf4j
@@ -27,8 +28,20 @@ public class FeeFacade {
       return Result.Rejection;
     }
     Money price = priceList.priceFor(type);
-    feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, price, dateProvider.now()));
+    feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, null, type, price, dateProvider.now()));
     log.debug("charged client {} with {} for not used reservation {}", clientId, price, reservationId);
+    return Result.Success;
+  }
+
+  @Transactional
+  public Result chargeForTowedVehicle(ClientId clientId, OccupationId occupationId) {
+    var type = FeeType.TOWED_VEHICLE;
+    var price = priceList.priceFor(type);
+    var fee = new Fee(FeeId.newOne(), clientId, null, occupationId, type, price, dateProvider.now());
+    if (!feeRepository.saveNewForOccupation(fee)) {
+      return Result.Rejection;
+    }
+    log.debug("charged client {} with {} for vehicle towed from occupation {}", clientId, price, occupationId);
     return Result.Success;
   }
 
