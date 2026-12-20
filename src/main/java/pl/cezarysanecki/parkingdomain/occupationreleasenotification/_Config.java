@@ -29,14 +29,3 @@ class OccupationReleaseNotificationConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalOccupationReleaseNotificationConfig {
-
-  @Bean
-  InMemoryOccupationReleaseNotificationRepository inMemoryOccupationReleaseNotificationRepository() {
-    return new InMemoryOccupationReleaseNotificationRepository();
-  }
-
-}

@@ -22,14 +22,3 @@ class ClientConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalClientConfig {
-
-  @Bean
-  InMemoryClientRepository inMemoryClientRepository() {
-    return new InMemoryClientRepository();
-  }
-
-}

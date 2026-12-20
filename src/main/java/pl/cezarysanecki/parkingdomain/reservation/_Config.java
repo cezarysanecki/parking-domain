@@ -27,14 +27,3 @@ class ReservationConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalReservationConfig {
-
-  @Bean
-  InMemoryReservationRepository inMemoryReservationRepository() {
-    return new InMemoryReservationRepository();
-  }
-
-}

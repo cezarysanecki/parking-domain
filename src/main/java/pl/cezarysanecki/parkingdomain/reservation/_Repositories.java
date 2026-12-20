@@ -20,7 +20,6 @@ import java.util.List;
 import static org.jooq.impl.DSL.row;
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Reservation.RESERVATION;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdReservationRepository implements ReservationRepository {

@@ -24,7 +24,6 @@ import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Notifica
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.NotificationReservation.NOTIFICATION_RESERVATION;
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.NotificationRuns.NOTIFICATION_RUNS;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdOccupationReleaseNotificationRepository implements OccupationReleaseNotificationRepository {

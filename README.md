@@ -47,15 +47,6 @@ Tools:
 
 ## FAQ
 
-### How to run app locally?
-
-The best way to run app locally is to use below command.
-
-```shell
-mvn spring-boot:run -Dspring-boot.run.profiles=local
-```
-
-App will be running with in-memory databases and with initial data in them.
 
 ### How to run app with Postgres database?
 

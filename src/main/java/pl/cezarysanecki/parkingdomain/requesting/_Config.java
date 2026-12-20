@@ -35,24 +35,3 @@ class RequestingConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalRequestingConfig {
-
-  @Bean
-  InMemoryRequestableParkingSpotRepository inMemoryRequestableParkingSpotRepository() {
-    return new InMemoryRequestableParkingSpotRepository();
-  }
-
-  @Bean
-  InMemoryRequesterRepository inMemoryRequesterRepository() {
-    return new InMemoryRequesterRepository();
-  }
-
-  @Bean
-  InMemoryRequestRepository inMemoryRequestRepository() {
-    return new InMemoryRequestRepository();
-  }
-
-}

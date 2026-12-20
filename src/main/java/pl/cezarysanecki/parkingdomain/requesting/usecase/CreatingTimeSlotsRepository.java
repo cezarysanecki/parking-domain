@@ -18,26 +18,8 @@ interface CreatingTimeSlotsRepository {
 
   boolean wasCreatedFor(LocalDate day);
 
-  @Profile("local")
-  @Component
-  class InMemoryCreatingTimeSlotsRepository implements CreatingTimeSlotsRepository {
 
-    private static final List<LocalDate> CREATION_DATABASE = new ArrayList<>();
-
-    @Override
-    public boolean markAsCreatedFor(LocalDate day) {
-      return CREATION_DATABASE.add(day);
-    }
-
-    @Override
-    public boolean wasCreatedFor(LocalDate day) {
-      return CREATION_DATABASE.contains(day);
-    }
-
-  }
-
-  @Profile("!local")
-  @Repository
+    @Repository
   @RequiredArgsConstructor
   class ProdCreatingTimeSlotsRepository implements CreatingTimeSlotsRepository {
 

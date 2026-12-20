@@ -34,14 +34,3 @@ class CleaningConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalCleaningConfig {
-
-  @Bean
-  InMemoryCleaningRepository cleaningRepository() {
-    return new InMemoryCleaningRepository();
-  }
-
-}

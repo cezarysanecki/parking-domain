@@ -26,7 +26,6 @@ import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Occupati
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Parking.PARKING;
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.ReservedOccupation.RESERVED_OCCUPATION;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdParkingRepository implements ParkingRepository {
@@ -92,7 +91,6 @@ class ProdParkingRepository implements ParkingRepository {
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdReservedOccupationRepository implements ReservedOccupationRepository {
@@ -119,7 +117,6 @@ class ProdReservedOccupationRepository implements ReservedOccupationRepository {
   }
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdOccupantRepository implements OccupantRepository {
@@ -172,7 +169,6 @@ class ProdOccupantRepository implements OccupantRepository {
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdOccupationRepository implements OccupationRepository {

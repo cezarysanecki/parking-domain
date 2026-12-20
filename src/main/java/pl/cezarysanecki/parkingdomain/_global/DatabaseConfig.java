@@ -18,7 +18,6 @@ import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 
 import javax.sql.DataSource;
 
-@Profile("!local")
 @Configuration
 @RequiredArgsConstructor
 @Import(DataSourceAutoConfiguration.class)

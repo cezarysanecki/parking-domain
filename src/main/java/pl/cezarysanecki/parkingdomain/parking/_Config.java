@@ -38,29 +38,3 @@ class ParkingConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalParkingConfig {
-
-  @Bean
-  InMemoryParkingRepository inMemoryParkingRepository() {
-    return new InMemoryParkingRepository();
-  }
-
-  @Bean
-  InMemoryOccupationRepository inMemoryOccupationRepository() {
-    return new InMemoryOccupationRepository();
-  }
-
-  @Bean
-  InMemoryOccupantRepository inMemoryOccupantRepository() {
-    return new InMemoryOccupantRepository();
-  }
-
-  @Bean
-  InMemoryReservedOccupationRepository inMemoryReservedOccupationRepository() {
-    return new InMemoryReservedOccupationRepository();
-  }
-
-}

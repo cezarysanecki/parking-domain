@@ -12,7 +12,6 @@ import java.time.ZoneId;
 
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Fee.FEE;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdFeeRepository implements FeeRepository {

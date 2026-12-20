@@ -22,14 +22,3 @@ class ParkingSpotConfig {
 
 }
 
-@Profile("local")
-@Configuration
-@RequiredArgsConstructor
-class LocalParkingSpotConfig {
-
-  @Bean
-  InMemoryParkingSpotRepository inMemoryParkingSpotRepository() {
-    return new InMemoryParkingSpotRepository();
-  }
-
-}

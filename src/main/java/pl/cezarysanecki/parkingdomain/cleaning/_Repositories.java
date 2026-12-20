@@ -10,7 +10,6 @@ import java.util.List;
 
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Cleaning.CLEANING;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdCleaningRepository implements CleaningRepository {

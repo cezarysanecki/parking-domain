@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.ParkingSpotCatalogue;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdParkingSpotRepository implements ParkingSpotRepository {

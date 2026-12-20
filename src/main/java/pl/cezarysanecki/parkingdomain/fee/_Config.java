@@ -50,13 +50,3 @@ class FeeConfig {
 
 }
 
-@Profile("local")
-@Configuration
-class LocalFeeConfig {
-
-  @Bean
-  InMemoryFeeRepository inMemoryFeeRepository() {
-    return new InMemoryFeeRepository();
-  }
-
-}

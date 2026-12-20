@@ -11,7 +11,6 @@ import org.springframework.context.annotation.Profile;
 
 import static org.quartz.CronScheduleBuilder.cronSchedule;
 
-@Profile("!local")
 @Configuration
 class RequestingInfrastructureConfig {
 

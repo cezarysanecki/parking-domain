@@ -7,7 +7,6 @@ import org.springframework.stereotype.Repository;
 
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.ClientCatalogue.CLIENT_CATALOGUE;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdClientRepository implements ClientRepository {

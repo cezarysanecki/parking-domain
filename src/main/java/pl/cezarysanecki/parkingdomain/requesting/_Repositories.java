@@ -28,7 +28,6 @@ import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Requesta
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.RequestableParkingSpotTemplate.REQUESTABLE_PARKING_SPOT_TEMPLATE;
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Requester.REQUESTER;
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdRequestableParkingSpotRepository implements RequestableParkingSpotRepository {
@@ -143,7 +142,6 @@ class ProdRequestableParkingSpotRepository implements RequestableParkingSpotRepo
   }
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdRequesterRepository implements RequesterRepository {
@@ -199,7 +197,6 @@ class ProdRequesterRepository implements RequesterRepository {
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdRequestRepository implements RequestRepository {

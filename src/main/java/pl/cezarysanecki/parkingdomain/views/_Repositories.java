@@ -24,7 +24,6 @@ import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Requesta
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Reservation.RESERVATION;
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.ReservedOccupation.RESERVED_OCCUPATION;
 
-@Profile("!local")
 @Repository
 class ProdViewCleaningRepository implements ViewCleaningRepository {
 
@@ -58,7 +57,6 @@ class ProdViewCleaningRepository implements ViewCleaningRepository {
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdViewCurrentRequestsRepository implements ViewCurrentRequestsRepository {
@@ -81,7 +79,6 @@ class ProdViewCurrentRequestsRepository implements ViewCurrentRequestsRepository
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdViewCurrentStateOfClientRepository implements ViewCurrentStateOfClientRepository {
@@ -131,7 +128,6 @@ class ProdViewCurrentStateOfClientRepository implements ViewCurrentStateOfClient
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdViewFreeCurrentParkingSpotsRepository implements ViewFreeCurrentParkingSpotsRepository {
@@ -169,7 +165,6 @@ class ProdViewFreeCurrentParkingSpotsRepository implements ViewFreeCurrentParkin
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdViewFreeTimeSlotsRepository implements ViewFreeTimeSlotsRepository {
@@ -208,7 +203,6 @@ class ProdViewFreeTimeSlotsRepository implements ViewFreeTimeSlotsRepository {
 
 }
 
-@Profile("!local")
 @Repository
 @RequiredArgsConstructor
 class ProdViewFeesRepository implements ViewFeesRepository {
