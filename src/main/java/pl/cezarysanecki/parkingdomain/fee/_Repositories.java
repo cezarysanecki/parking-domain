@@ -5,8 +5,10 @@ import org.jooq.DSLContext;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
+import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
@@ -30,6 +32,15 @@ class ProdFeeRepository implements FeeRepository {
         .set(FEE.CURRENCY, fee.amount().currency().getCurrencyCode())
         .set(FEE.CHARGED_AT, LocalDateTime.ofInstant(fee.chargedAt(), ZoneId.systemDefault()))
         .execute();
+  }
+
+  @Override
+  public long countFor(ClientId clientId, FeeType type, Instant since) {
+    return create.fetchCount(
+        create.selectFrom(FEE)
+            .where(FEE.CLIENT.eq(clientId.value()))
+            .and(FEE.TYPE.eq(type.name()))
+            .and(FEE.CHARGED_AT.ge(LocalDateTime.ofInstant(since, ZoneId.systemDefault()))));
   }
 
   @Override
