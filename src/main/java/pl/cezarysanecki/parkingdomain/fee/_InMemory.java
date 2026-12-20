@@ -2,8 +2,10 @@ package pl.cezarysanecki.parkingdomain.fee;
 
 import pl.cezarysanecki.parkingdomain.fee.api.FeeId;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
+import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
+import java.time.Instant;
 import java.util.Map;
 
 import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.FeeEntity;
@@ -22,6 +24,16 @@ class InMemoryFeeRepository implements FeeRepository {
         fee.type(),
         fee.amount(),
         fee.chargedAt()));
+  }
+
+  @Override
+  public int countFor(ClientId clientId, FeeType type, Instant since) {
+    return (int) DATABASE.values()
+        .stream()
+        .filter(entity -> entity.clientId().equals(clientId)
+            && entity.type() == type
+            && !entity.chargedAt().isBefore(since))
+        .count();
   }
 
   @Override
