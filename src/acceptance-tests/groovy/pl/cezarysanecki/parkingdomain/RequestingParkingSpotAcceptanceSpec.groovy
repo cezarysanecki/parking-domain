@@ -1,9 +1,11 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientType
 import pl.cezarysanecki.parkingdomain.requesting.RequestingFacade
 import pl.cezarysanecki.parkingdomain.requesting.api.RequesterId
+import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot
 
@@ -11,6 +13,8 @@ class RequestingParkingSpotAcceptanceSpec extends BaseAcceptanceSpec {
 
   @Autowired
   RequestingFacade requestingFacade
+  @Autowired
+  FeeFacade feeFacade
 
   def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
 
@@ -81,6 +85,36 @@ class RequestingParkingSpotAcceptanceSpec extends BaseAcceptanceSpec {
       clientType            | secondRequestAccepted | description
       ClientType.INDIVIDUAL | false                 | "can have only one request"
       ClientType.BUSINESS   | true                  | "can have multiple requests"
+  }
+
+  def "a third fee for an unused reservation blocks requests for 30 days"() {
+    given:
+      def parkingSpotId = addParkingSpot()
+      def clientId = registerClient()
+      def otherClientId = registerClient()
+      def units = new SpotUnits(4)
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), units)
+      dateProvider.passMinutes(ageInMinutes)
+      2.times {
+        feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), units)
+      }
+      def futureSlot = TimeSlot.create(CURRENT_DATE.plusDays(31), 10, 15)
+      requestingFacade.createForAll(futureSlot)
+
+    when:
+      def result = requestingFacade.request(new RequesterId(clientId.value()), parkingSpotId, futureSlot, units)
+
+    then:
+      result.isPresent() == accepted
+      if (!accepted) {
+        assert requestingFacade.request(new RequesterId(otherClientId.value()), parkingSpotId, futureSlot, units).isPresent()
+      }
+
+    where:
+      ageInMinutes     || accepted
+      0                || false
+      30 * 24 * 60     || false
+      30 * 24 * 60 + 1 || true
   }
 
 }
