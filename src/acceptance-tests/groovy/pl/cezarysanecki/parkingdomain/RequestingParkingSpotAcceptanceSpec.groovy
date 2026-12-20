@@ -1,9 +1,11 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientType
 import pl.cezarysanecki.parkingdomain.requesting.RequestingFacade
 import pl.cezarysanecki.parkingdomain.requesting.api.RequesterId
+import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot
 
@@ -11,6 +13,8 @@ class RequestingParkingSpotAcceptanceSpec extends BaseAcceptanceSpec {
 
   @Autowired
   RequestingFacade requestingFacade
+  @Autowired
+  FeeFacade feeFacade
 
   def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
 
@@ -81,6 +85,30 @@ class RequestingParkingSpotAcceptanceSpec extends BaseAcceptanceSpec {
       clientType            | secondRequestAccepted | description
       ClientType.INDIVIDUAL | false                 | "can have only one request"
       ClientType.BUSINESS   | true                  | "can have multiple requests"
+  }
+
+  def "new request is accepted: #accepted when the third fee is #minutesAgo minutes old"() {
+    given:
+      def parkingSpotId = addParkingSpot()
+      def clientId = registerClient()
+      def otherClientId = registerClient()
+      def units = new SpotUnits(4)
+      currentTimeIs(0, -minutesAgo)
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), units)
+      currentTimeIs(0)
+      2.times { feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), units) }
+      feeFacade.chargeForNotUsedReservation(otherClientId, new ReservationId(UUID.randomUUID()), units)
+      requestingFacade.createForAll(timeSlot)
+
+    expect:
+      requestingFacade.request(new RequesterId(clientId.value()), parkingSpotId, timeSlot, units).isPresent() == accepted
+      requestingFacade.request(new RequesterId(otherClientId.value()), parkingSpotId, timeSlot, units).isPresent() == !accepted
+
+    where:
+      minutesAgo       || accepted
+      0                || false
+      30 * 24 * 60     || false
+      30 * 24 * 60 + 1 || true
   }
 
 }

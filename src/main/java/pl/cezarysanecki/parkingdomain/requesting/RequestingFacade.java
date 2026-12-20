@@ -3,7 +3,10 @@ package pl.cezarysanecki.parkingdomain.requesting;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
+import pl.cezarysanecki.parkingdomain.commons.date.DateProvider;
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher;
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade;
+import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotId;
 import pl.cezarysanecki.parkingdomain.requesting.api.MadeRequestsValid;
 import pl.cezarysanecki.parkingdomain.requesting.api.RequestId;
@@ -11,7 +14,9 @@ import pl.cezarysanecki.parkingdomain.requesting.api.RequesterId;
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,10 +24,15 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class RequestingFacade {
 
+  private static final int NOT_USED_RESERVATION_FEE_LIMIT = 3;
+  private static final int FEE_LOOKBACK_DAYS = 30;
+
   private final RequestableParkingSpotRepository requestableParkingSpotRepository;
   private final RequesterRepository requesterRepository;
   private final RequestRepository requestRepository;
   private final EventPublisher eventPublisher;
+  private final FeeFacade feeFacade;
+  private final DateProvider dateProvider;
 
   @Transactional
   public Optional<RequestId> request(
@@ -36,7 +46,7 @@ public class RequestingFacade {
     Requester requester = requesterRepository.findBy(requesterId);
 
     RequestId requestId = RequestId.newOne();
-    if (!requestableParkingSpot.canRequestFor(spotUnits) || !requester.canAppend(requestId)) {
+    if (!requestableParkingSpot.canRequestFor(spotUnits) || !requester.canAppend(requestId) || hasTooManyRecentFees(requesterId)) {
       log.debug("failed to request parking spot with id {}", parkingSpotId);
       return Optional.empty();
     }
@@ -44,6 +54,13 @@ public class RequestingFacade {
         requestId, requester, parkingSpotId, timeSlot, spotUnits, requestableParkingSpot
     ));
     return Optional.of(requestId);
+  }
+
+  private boolean hasTooManyRecentFees(RequesterId requesterId) {
+    Instant now = dateProvider.now();
+    return feeFacade.countNotUsedReservationFees(
+        new ClientId(requesterId.value()), now.minus(FEE_LOOKBACK_DAYS, ChronoUnit.DAYS), now)
+        >= NOT_USED_RESERVATION_FEE_LIMIT;
   }
 
   @Transactional
