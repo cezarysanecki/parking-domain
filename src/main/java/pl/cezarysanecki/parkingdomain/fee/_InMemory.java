@@ -2,9 +2,9 @@ package pl.cezarysanecki.parkingdomain.fee;
 
 import pl.cezarysanecki.parkingdomain.fee.api.FeeId;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
-import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
 import java.util.Map;
+import java.util.UUID;
 
 import static pl.cezarysanecki.parkingdomain._local.InMemoryEntities.FeeEntity;
 import static pl.cezarysanecki.parkingdomain._local.InMemoryRepositories.FEE_DATABASE;
@@ -18,17 +18,17 @@ class InMemoryFeeRepository implements FeeRepository {
     DATABASE.put(fee.feeId(), new FeeEntity(
         fee.feeId(),
         fee.clientId(),
-        fee.reservationId(),
+        fee.sourceId(),
         fee.type(),
         fee.amount(),
         fee.chargedAt()));
   }
 
   @Override
-  public boolean existsFor(FeeType type, ReservationId reservationId) {
+  public boolean existsFor(FeeType type, UUID sourceId) {
     return DATABASE.values()
         .stream()
-        .anyMatch(entity -> entity.type() == type && entity.reservationId().equals(reservationId));
+        .anyMatch(entity -> entity.type() == type && entity.sourceId().equals(sourceId));
   }
 
 }

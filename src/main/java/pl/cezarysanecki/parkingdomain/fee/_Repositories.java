@@ -5,10 +5,10 @@ import org.jooq.DSLContext;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
-import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.UUID;
 
 import static pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.Fee.FEE;
 
@@ -24,7 +24,7 @@ class ProdFeeRepository implements FeeRepository {
     create.insertInto(FEE)
         .set(FEE.ID, fee.feeId().value())
         .set(FEE.CLIENT, fee.clientId().value())
-        .set(FEE.RESERVATION, fee.reservationId().value())
+        .set(FEE.SOURCE, fee.sourceId())
         .set(FEE.TYPE, fee.type().name())
         .set(FEE.AMOUNT, fee.amount().amount())
         .set(FEE.CURRENCY, fee.amount().currency().getCurrencyCode())
@@ -33,11 +33,11 @@ class ProdFeeRepository implements FeeRepository {
   }
 
   @Override
-  public boolean existsFor(FeeType type, ReservationId reservationId) {
+  public boolean existsFor(FeeType type, UUID sourceId) {
     return create.fetchExists(
         create.selectFrom(FEE)
             .where(FEE.TYPE.eq(type.name()))
-            .and(FEE.RESERVATION.eq(reservationId.value())));
+            .and(FEE.SOURCE.eq(sourceId)));
   }
 
 }

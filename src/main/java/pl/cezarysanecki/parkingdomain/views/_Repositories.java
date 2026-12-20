@@ -240,7 +240,7 @@ class ProdViewFeesRepository implements ViewFeesRepository {
     return new FeeEntry(
         record.getId(),
         record.getClient(),
-        record.getReservation(),
+        record.getSource(),
         record.getType(),
         record.getAmount(),
         record.getCurrency(),

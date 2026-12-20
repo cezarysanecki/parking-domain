@@ -45,3 +45,4 @@ business:
       currency: USD
       prices:
         not-used-reservation: "50.00"
+        exceeded-parking-time: "100.00"

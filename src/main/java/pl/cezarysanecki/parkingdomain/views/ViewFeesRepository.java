@@ -16,7 +16,7 @@ public interface ViewFeesRepository {
   record FeeEntry(
       UUID feeId,
       UUID clientId,
-      UUID reservationId,
+      UUID sourceId,
       String type,
       BigDecimal amount,
       String currency,

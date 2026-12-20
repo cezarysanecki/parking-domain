@@ -17,6 +17,7 @@ import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot;
 
 import java.time.Instant;
+import java.util.UUID;
 
 public class InMemoryEntities {
 
@@ -108,7 +109,7 @@ public class InMemoryEntities {
   public record FeeEntity(
       FeeId feeId,
       ClientId clientId,
-      ReservationId reservationId,
+      UUID sourceId,
       FeeType type,
       Money amount,
       Instant chargedAt) {
