@@ -14,6 +14,8 @@ import pl.cezarysanecki.parkingdomain.shared.SpotUnits
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot
 import pl.cezarysanecki.parkingdomain.views.ViewFeesRepository
 
+import java.time.LocalDate
+
 class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec {
 
   @Autowired
@@ -27,7 +29,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   @Autowired
   ViewFeesRepository viewFeesRepository
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged 200 USD for four unused spot units"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +45,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }
@@ -117,11 +119,49 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       viewFeesRepository.queryFeesFor(otherClient).isEmpty()
   }
 
-  private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId) {
-    def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
+  def "three recent unused reservation fees prevent new requests until the oldest fee expires"() {
+    given:
+      def clientId = registerClient()
+      def otherClientId = registerClient()
+      def parkingSpotId = addParkingSpot()
+      (0..2).each { offset ->
+        def day = CURRENT_DATE.plusDays(offset)
+        dateProvider.setCurrentDate(day)
+        requestAndActivateReservation(clientId, parkingSpotId, day)
+        dateProvider.passHours(1)
+        dateProvider.passMinutes(15)
+        removingNotUsedReservationsUseCase.run()
+      }
+      assert viewFeesRepository.queryFeesFor(clientId).size() == 3
+      def requesterId = new RequesterId(clientId.value())
+      def otherRequesterId = new RequesterId(otherClientId.value())
+      def units = new SpotUnits(4)
+      def timeSlot = TimeSlot.create(CURRENT_DATE.plusDays(31), 10, 15)
+      requestingFacade.createForAll(timeSlot)
+
+    expect:
+      requestingFacade.request(requesterId, parkingSpotId, timeSlot, units).isEmpty()
+      def otherRequest = requestingFacade.request(otherRequesterId, parkingSpotId, timeSlot, units).orElseThrow()
+      requestingFacade.cancel(otherRequest)
+
+    when:
+      dateProvider.passHours(28 * 24)
+
+    then:
+      requestingFacade.request(requesterId, parkingSpotId, timeSlot, units).isEmpty()
+
+    when:
+      dateProvider.passMinutes(1)
+
+    then:
+      requestingFacade.request(requesterId, parkingSpotId, timeSlot, units).isPresent()
+  }
+
+  private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId, LocalDate day = CURRENT_DATE) {
+    def timeSlot = TimeSlot.create(day, 10, 15)
     requestingFacade.createForAll(timeSlot)
     def request = requestingFacade.request(new RequesterId(clientId.value()), parkingSpotId, timeSlot, new SpotUnits(4)).orElseThrow()
-    requestingFacade.makeValidFor(CURRENT_DATE)
+    requestingFacade.makeValidFor(day)
     dateProvider.passHours(9)
     dateProvider.passMinutes(1)
     activatingReservationsUseCase.run()
