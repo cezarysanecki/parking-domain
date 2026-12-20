@@ -2,9 +2,11 @@ package pl.cezarysanecki.parkingdomain.fee;
 
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
+import org.jooq.InsertSetMoreStep;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
+import pl.cezarysanecki.parkingdomain.jooq.default_schema.tables.records.FeeRecord;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
 
 import java.time.LocalDateTime;
@@ -21,15 +23,28 @@ class ProdFeeRepository implements FeeRepository {
 
   @Override
   public void saveNew(Fee fee) {
-    create.insertInto(FEE)
+    insert(fee)
+        .set(FEE.RESERVATION, fee.reservationId().value())
+        .execute();
+  }
+
+  @Override
+  public boolean saveIfAbsentForOccupation(Fee fee) {
+    return insert(fee)
+        .set(FEE.OCCUPATION, fee.occupationId().value())
+        .onConflict(FEE.TYPE, FEE.OCCUPATION)
+        .doNothing()
+        .execute() == 1;
+  }
+
+  private InsertSetMoreStep<FeeRecord> insert(Fee fee) {
+    return create.insertInto(FEE)
         .set(FEE.ID, fee.feeId().value())
         .set(FEE.CLIENT, fee.clientId().value())
-        .set(FEE.RESERVATION, fee.reservationId().value())
         .set(FEE.TYPE, fee.type().name())
         .set(FEE.AMOUNT, fee.amount().amount())
         .set(FEE.CURRENCY, fee.amount().currency().getCurrencyCode())
-        .set(FEE.CHARGED_AT, LocalDateTime.ofInstant(fee.chargedAt(), ZoneId.systemDefault()))
-        .execute();
+        .set(FEE.CHARGED_AT, LocalDateTime.ofInstant(fee.chargedAt(), ZoneId.systemDefault()));
   }
 
   @Override

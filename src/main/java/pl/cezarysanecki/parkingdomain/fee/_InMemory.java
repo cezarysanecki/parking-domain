@@ -19,16 +19,30 @@ class InMemoryFeeRepository implements FeeRepository {
         fee.feeId(),
         fee.clientId(),
         fee.reservationId(),
+        fee.occupationId(),
         fee.type(),
         fee.amount(),
         fee.chargedAt()));
   }
 
   @Override
+  public boolean saveIfAbsentForOccupation(Fee fee) {
+    synchronized (DATABASE) {
+      boolean exists = DATABASE.values().stream()
+          .anyMatch(entity -> entity.type() == fee.type() && fee.occupationId().equals(entity.occupationId()));
+      if (exists) {
+        return false;
+      }
+      saveNew(fee);
+      return true;
+    }
+  }
+
+  @Override
   public boolean existsFor(FeeType type, ReservationId reservationId) {
     return DATABASE.values()
         .stream()
-        .anyMatch(entity -> entity.type() == type && entity.reservationId().equals(reservationId));
+        .anyMatch(entity -> entity.type() == type && reservationId.equals(entity.reservationId()));
   }
 
 }

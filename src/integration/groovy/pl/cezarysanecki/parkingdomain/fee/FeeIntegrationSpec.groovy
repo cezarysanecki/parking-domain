@@ -9,6 +9,7 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeId
 import pl.cezarysanecki.parkingdomain.fee.api.FeeType
 import pl.cezarysanecki.parkingdomain.fee.api.Money
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
+import pl.cezarysanecki.parkingdomain.parking.api.OccupationId
 import pl.cezarysanecki.parkingdomain.reservation.ReservationsRemoved
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationOwnerId
@@ -81,7 +82,7 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
   def "database rejects second fee of the same type for the same reservation"() {
     given:
       def reservationId = new ReservationId(UUID.randomUUID())
-      def fee = { new Fee(FeeId.newOne(), ClientId.newOne(), reservationId, FeeType.NOT_USED_RESERVATION, Money.of("50", "USD"), Instant.now().truncatedTo(ChronoUnit.MILLIS)) }
+      def fee = { new Fee(FeeId.newOne(), ClientId.newOne(), reservationId, null, FeeType.NOT_USED_RESERVATION, Money.of("50", "USD"), Instant.now().truncatedTo(ChronoUnit.MILLIS)) }
 
     when:
       feeRepository.saveNew(fee())
@@ -94,6 +95,27 @@ class FeeIntegrationSpec extends BaseIntegrationSpec {
 
     then:
       thrown(IntegrityConstraintViolationException)
+  }
+
+  def "towing fee is persisted and visible once per occupation"() {
+    given:
+      def clientId = ClientId.newOne()
+      def occupationId = OccupationId.newOne()
+      def otherOccupationId = OccupationId.newOne()
+
+    expect:
+      feeFacade.chargeForTowedVehicle(clientId, occupationId) == Result.Success
+      feeFacade.chargeForTowedVehicle(clientId, occupationId) == Result.Rejection
+      feeFacade.chargeForTowedVehicle(clientId, otherOccupationId) == Result.Success
+
+    and:
+      def fees = viewFeesRepository.queryFeesFor(clientId)
+      fees.size() == 2
+      fees*.occupationId().toSet() == [occupationId.value(), otherOccupationId.value()].toSet()
+      fees.every {
+        it.reservationId() == null && it.type() == "TOWED_VEHICLE" &&
+            it.amount() == new BigDecimal("100.00") && it.currency() == "USD"
+      }
   }
 
 }

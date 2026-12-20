@@ -34,7 +34,7 @@ Zrobione: godziny są stałymi w `shared.ParkingOpeningHours`. Zajmować (także
 rezerwacją) można tylko 5:00–24:00, między 0:00 a 1:00 job wysyła przypomnienia o zwolnieniu
 miejsca, a o 1:00 job wzywa holownik (`ExternalTowingService`) do aut, które zostały. Miejsce
 zwalnia się dopiero po potwierdzeniu holownika (`DELETE /parking/vehicle-towed`,
-`Reason.VEHICLE_TOWED`, bez opłaty), a klient dostaje powiadomienie, że auto zostało zabrane.
+`Reason.VEHICLE_TOWED`), a klient dostaje powiadomienie i opłatę za odholowanie.
 README mówi teraz „until 12am (midnight)”.
 
 ## 2. Sprzątanie w przerwie technicznej
@@ -85,8 +85,9 @@ Do zrobienia:
 Zrobione: niewykorzystana rezerwacja (`ReservationsRemoved`) obciąża jej właściciela opłatą
 `NOT_USED_RESERVATION`, a kwota (50.00 USD) pochodzi z cennika w `business.fee.price-list`.
 Opłaty są zapisywane w obu profilach (in-memory i Postgres), jedna rezerwacja jest obciążana
-najwyżej raz, a odczyt daje `GET /fee/view[/{clientId}]`. Log-only listener na
-`ParkingSpotForceReleased` został usunięty.
+najwyżej raz, a odczyt daje `GET /fee/view[/{clientId}]`. Zdarzenie
+`ParkingSpotForceReleased` z powodem `VEHICLE_TOWED` nalicza opłatę `TOWED_VEHICLE`
+z cennika (domyślnie 100.00 USD) najwyżej raz na zajęcie miejsca.
 
 ## 5. Typy pojazdów
 
