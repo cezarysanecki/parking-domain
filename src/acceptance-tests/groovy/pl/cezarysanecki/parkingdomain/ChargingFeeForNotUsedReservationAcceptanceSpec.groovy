@@ -1,6 +1,7 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.parking.api.OccupantId
 import pl.cezarysanecki.parkingdomain.parking.usecase.OccupyUsingReservationUseCase
@@ -26,8 +27,10 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   OccupyUsingReservationUseCase occupyUsingReservationUseCase
   @Autowired
   ViewFeesRepository viewFeesRepository
+  @Autowired
+  FeeFacade feeFacade
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged 50 USD per spot unit for not used reservation"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +46,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }
@@ -115,6 +118,34 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
     then:
       viewFeesRepository.queryFeesFor(owner).size() == 1
       viewFeesRepository.queryFeesFor(otherClient).isEmpty()
+  }
+
+  def "new request is accepted: #accepted with #feeCount fees and the oldest #oldestFeeAgeMinutes minutes old"() {
+    given:
+      def clientId = registerClient()
+      def otherClientId = registerClient()
+      def parkingSpotId = addParkingSpot()
+      def requesterId = new RequesterId(clientId.value())
+      def timeSlot = TimeSlot.create(CURRENT_DATE.plusDays(31), 10, 15)
+      def units = new SpotUnits(4)
+      feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), units)
+      dateProvider.passMinutes(oldestFeeAgeMinutes)
+      (feeCount - 1).times {
+        feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), units)
+      }
+      feeFacade.chargeForNotUsedReservation(otherClientId, new ReservationId(UUID.randomUUID()), units)
+      requestingFacade.createForAll(timeSlot)
+
+    expect:
+      requestingFacade.request(requesterId, parkingSpotId, timeSlot, units).isPresent() == accepted
+
+    where:
+      feeCount | oldestFeeAgeMinutes || accepted
+      2        | 1                   || true
+      3        | 1                   || false
+      4        | 1                   || false
+      3        | 30 * 24 * 60        || false
+      3        | 30 * 24 * 60 + 1    || true
   }
 
   private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId) {
