@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import pl.cezarysanecki.parkingdomain.commons.events.EventPublisher;
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade;
+import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.management.parkingspot.api.ParkingSpotId;
 import pl.cezarysanecki.parkingdomain.requesting.api.MadeRequestsValid;
 import pl.cezarysanecki.parkingdomain.requesting.api.RequestId;
@@ -11,6 +13,7 @@ import pl.cezarysanecki.parkingdomain.requesting.api.RequesterId;
 import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
 import pl.cezarysanecki.parkingdomain.shared.TimeSlot;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -19,10 +22,14 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class RequestingFacade {
 
+  private static final Duration UNUSED_RESERVATION_FEE_PERIOD = Duration.ofDays(30);
+  private static final int UNUSED_RESERVATION_FEE_LIMIT = 3;
+
   private final RequestableParkingSpotRepository requestableParkingSpotRepository;
   private final RequesterRepository requesterRepository;
   private final RequestRepository requestRepository;
   private final EventPublisher eventPublisher;
+  private final FeeFacade feeFacade;
 
   @Transactional
   public Optional<RequestId> request(
@@ -38,6 +45,11 @@ public class RequestingFacade {
     RequestId requestId = RequestId.newOne();
     if (!requestableParkingSpot.canRequestFor(spotUnits) || !requester.canAppend(requestId)) {
       log.debug("failed to request parking spot with id {}", parkingSpotId);
+      return Optional.empty();
+    }
+    ClientId clientId = new ClientId(requesterId.value());
+    if (feeFacade.countNotUsedReservationFees(clientId, UNUSED_RESERVATION_FEE_PERIOD) >= UNUSED_RESERVATION_FEE_LIMIT) {
+      log.debug("rejecting request from {} due to recent unused reservation fees", requesterId);
       return Optional.empty();
     }
     requestRepository.saveCheckingVersion(new Request(

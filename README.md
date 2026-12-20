@@ -170,7 +170,8 @@ vehicles to occupy a single parking spot. Further requirements are outlined belo
 ### Fee
 
 - [WARNING] There should be price list
-- Fee for not using reservation is 50$
+- The fee for an unused reservation is the price-list rate multiplied by the number of reserved spot units.
+- Clients charged at least three unused reservation fees in the last 30 days cannot make a new parking spot request.
 
 ## Analysis
 
