@@ -102,6 +102,26 @@
         </resources>
         <plugins>
             <plugin>
+                <!-- Lombok i Groovy (Spock) padają na JDK nowszym niż 21: jasny komunikat zamiast błędu kompilacji -->
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>require-java-21</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,22)</version>
+                                    <message>Projekt wymaga JDK 21 (sdk env albo JAVA_HOME na 21; patrz .sdkmanrc).</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <artifactId>maven-resources-plugin</artifactId>
                 <executions>
                     <!-- only path for src/main/resources into target/classes (build/resources omits it); jooq-codegen (generate-sources) reads the Liquibase changelog from there -->
