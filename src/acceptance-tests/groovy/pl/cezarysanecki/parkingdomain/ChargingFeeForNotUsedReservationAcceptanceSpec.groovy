@@ -1,6 +1,7 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.parking.api.OccupantId
 import pl.cezarysanecki.parkingdomain.parking.usecase.OccupyUsingReservationUseCase
@@ -25,9 +26,11 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   @Autowired
   OccupyUsingReservationUseCase occupyUsingReservationUseCase
   @Autowired
+  FeeFacade feeFacade
+  @Autowired
   ViewFeesRepository viewFeesRepository
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged 50 USD per spot unit for not used reservation"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +46,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }
@@ -115,6 +118,36 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
     then:
       viewFeesRepository.queryFeesFor(owner).size() == 1
       viewFeesRepository.queryFeesFor(otherClient).isEmpty()
+  }
+
+  def "requesting rejects a client after their third recent unused reservation fee"() {
+    given:
+      def clientId = registerClient()
+      def requesterId = new RequesterId(clientId.value())
+      def otherRequesterId = new RequesterId(registerClient().value())
+      def parkingSpotId = addParkingSpot()
+      def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
+      def spotUnits = new SpotUnits(4)
+      def charge = {
+        feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), spotUnits)
+      }
+      requestingFacade.createForAll(timeSlot)
+      charge()
+      charge()
+
+    when:
+      def request = requestingFacade.request(requesterId, parkingSpotId, timeSlot, spotUnits)
+
+    then:
+      request.isPresent()
+
+    when:
+      requestingFacade.cancel(request.orElseThrow())
+      charge()
+
+    then:
+      requestingFacade.request(requesterId, parkingSpotId, timeSlot, spotUnits).isEmpty()
+      requestingFacade.request(otherRequesterId, parkingSpotId, timeSlot, spotUnits).isPresent()
   }
 
   private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId) {

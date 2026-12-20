@@ -10,26 +10,42 @@ import pl.cezarysanecki.parkingdomain.fee.api.FeeType;
 import pl.cezarysanecki.parkingdomain.fee.api.Money;
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId;
 import pl.cezarysanecki.parkingdomain.reservation.api.ReservationId;
+import pl.cezarysanecki.parkingdomain.shared.SpotUnits;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 
 @Slf4j
 @RequiredArgsConstructor
 public class FeeFacade {
+
+  private static final Duration FEE_LOOKBACK = Duration.ofDays(30);
+  private static final int RECENT_FEE_LIMIT = 3;
 
   private final FeeRepository feeRepository;
   private final PriceList priceList;
   private final DateProvider dateProvider;
 
   @Transactional
-  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId) {
+  public Result chargeForNotUsedReservation(ClientId clientId, ReservationId reservationId, SpotUnits spotUnits) {
     FeeType type = FeeType.NOT_USED_RESERVATION;
     if (feeRepository.existsFor(type, reservationId)) {
       log.debug("fee {} for reservation {} was already charged", type, reservationId);
       return Result.Rejection;
     }
     Money price = priceList.priceFor(type);
-    feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, price, dateProvider.now()));
-    log.debug("charged client {} with {} for not used reservation {}", clientId, price, reservationId);
+    Money amount = new Money(price.amount().multiply(BigDecimal.valueOf(spotUnits.value())), price.currency());
+    feeRepository.saveNew(new Fee(FeeId.newOne(), clientId, reservationId, type, amount, dateProvider.now()));
+    log.debug("charged client {} with {} for not used reservation {}", clientId, amount, reservationId);
     return Result.Success;
+  }
+
+  @Transactional(readOnly = true)
+  public boolean hasTooManyRecentNotUsedReservationFees(ClientId clientId) {
+    Instant now = dateProvider.now();
+    return feeRepository.countChargedBetween(
+        clientId, FeeType.NOT_USED_RESERVATION, now.minus(FEE_LOOKBACK), now) >= RECENT_FEE_LIMIT;
   }
 
 }
