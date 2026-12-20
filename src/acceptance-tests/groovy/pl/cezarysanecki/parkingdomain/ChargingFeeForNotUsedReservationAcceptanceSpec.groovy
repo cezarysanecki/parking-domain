@@ -1,6 +1,7 @@
 package pl.cezarysanecki.parkingdomain
 
 import org.springframework.beans.factory.annotation.Autowired
+import pl.cezarysanecki.parkingdomain.fee.FeeFacade
 import pl.cezarysanecki.parkingdomain.management.client.api.ClientId
 import pl.cezarysanecki.parkingdomain.parking.api.OccupantId
 import pl.cezarysanecki.parkingdomain.parking.usecase.OccupyUsingReservationUseCase
@@ -26,8 +27,10 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
   OccupyUsingReservationUseCase occupyUsingReservationUseCase
   @Autowired
   ViewFeesRepository viewFeesRepository
+  @Autowired
+  FeeFacade feeFacade
 
-  def "client is charged 50 USD from price list for not used reservation"() {
+  def "client is charged price from price list times spot units for not used reservation"() {
     given:
       def clientId = registerClient()
       def request = requestAndActivateReservation(clientId, addParkingSpot())
@@ -43,7 +46,7 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
       with(fees.first()) {
         it.reservationId() == request.value()
         it.type() == "NOT_USED_RESERVATION"
-        it.amount() == new BigDecimal("50.00")
+        it.amount() == new BigDecimal("200.00")
         it.currency() == "USD"
         it.chargedAt() == dateProvider.now()
       }
@@ -115,6 +118,25 @@ class ChargingFeeForNotUsedReservationAcceptanceSpec extends BaseAcceptanceSpec 
     then:
       viewFeesRepository.queryFeesFor(owner).size() == 1
       viewFeesRepository.queryFeesFor(otherClient).isEmpty()
+  }
+
+  def "client with #fees not used reservation fees in last 30 days #description"() {
+    given:
+      def clientId = registerClient()
+      def parkingSpotId = addParkingSpot()
+      def timeSlot = TimeSlot.create(CURRENT_DATE, 10, 15)
+      requestingFacade.createForAll(timeSlot)
+      fees.times {
+        feeFacade.chargeForNotUsedReservation(clientId, new ReservationId(UUID.randomUUID()), new SpotUnits(1))
+      }
+
+    expect:
+      requestingFacade.request(new RequesterId(clientId.value()), parkingSpotId, timeSlot, new SpotUnits(1)).isPresent() == canRequest
+
+    where:
+      fees || canRequest | description
+      2    || true       | "can still request parking spot"
+      3    || false      | "cannot request parking spot"
   }
 
   private RequestId requestAndActivateReservation(ClientId clientId, parkingSpotId) {
